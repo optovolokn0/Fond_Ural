@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Фонд отряда</title>
+    <style>
+        :root {
+            --color-primary: #FFD700;
+            --color-primary-dark: #FFA500;
+            --color-bg: #1a1a2e;
+            --color-surface: #16213e;
+            --color-text: #eaeaea;
+            --color-accent-red: #e74c3c;
+            --color-accent-green: #2ecc71;
+            --color-accent-blue: #3498db;
+            --color-accent-purple: #9b59b6;
+            --color-accent-orange: #e67e22;
+            --color-accent-cyan: #1abc9c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--color-bg) 0%, #0f3460 100%);
+            color: var(--color-text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            color: var(--color-primary);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            color: #bdc3c7;
+        }
+
+        .main-content {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .wheel-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .arrow {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 20px solid var(--color-primary);
+            z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+        }
+
+        canvas {
+            border: 3px solid var(--color-primary);
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3), 0 0 50px rgba(255, 165, 0, 0.1);
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 280px;
+        }
+
+        .info-box {
+            background: var(--color-surface);
+            border: 2px solid var(--color-primary);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .balance-section {
+            text-align: center;
+        }
+
+        .balance-label {
+            font-size: 0.9em;
+            color: #95a5a6;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .balance-amount {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: var(--color-primary);
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+        }
+
+        .balance-amount.warning {
+            color: var(--color-accent-red);
+            animation: pulse 0.6s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .button {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-spin {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+            color: #000;
+            font-size: 1.1em;
+            padding: 18px;
+        }
+
+        .btn-spin:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-spin:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-spin:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-deposit {
+            background: var(--color-accent-green);
+            color: #fff;
+        }
+
+        .btn-deposit:hover {
+            background: #27ae60;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4);
+        }
+
+        .result-box {
+            display: none;
+            background: var(--color-surface);
+            border: 2px solid var(--color-accent-green);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            animation: slideIn 0.3s ease;
+        }
+
+        .result-box.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-label {
+            font-size: 0.9em;
+            color: #95a5a6;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .result-amount {
+            font-size: 2em;
+            font-weight: bold;
+            color: var(--color-accent-green);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: var(--color-bg);
+            border: 3px solid var(--color-primary);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            animation: popUp 0.3s ease;
+        }
+
+        @keyframes popUp {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal-title {
+            font-size: 1.8em;
+            color: var(--color-primary);
+            margin-bottom: 15px;
+        }
+
+        .modal-text {
+            font-size: 1.2em;
+            color: #95a5a6;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .modal-amount {
+            font-size: 2.5em;
+            color: var(--color-accent-green);
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn-confirm {
+            background: var(--color-accent-green);
+            color: #fff;
+            flex: 1;
+        }
+
+        .btn-confirm:hover {
+            background: #27ae60;
+        }
+
+        .btn-cancel {
+            background: #34495e;
+            color: #fff;
+            flex: 1;
+        }
+
+        .btn-cancel:hover {
+            background: #2c3e50;
+        }
+
+        .stats {
+            background: var(--color-surface);
+            border: 2px solid #34495e;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #34495e;
+            font-size: 0.95em;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: #95a5a6;
+        }
+
+        .stat-value {
+            color: var(--color-primary);
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            .main-content {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .controls {
+                min-width: 100%;
+                max-width: 500px;
+            }
+
+            canvas {
+                width: 100%;
+                max-width: 400px;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 Фонд Отряда 💰</h1>
+            <p class="subtitle">Испытай свою удачу на отрядных деньгах!</p>
+        </header>
+
+        <div class="main-content">
+            <div class="wheel-container">
+                <div class="arrow"></div>
+                <canvas id="rouletteCanvas" width="400" height="400"></canvas>
+            </div>
+
+            <div class="controls">
+                <div class="info-box balance-section">
+                    <div class="balance-label">Ваш баланс</div>
+                    <div class="balance-amount" id="balanceAmount">50000</div>
+                </div>
+
+                <button class="button btn-spin" id="spinBtn">🎰 Крутить Рулетку</button>
+                <button class="button btn-deposit" id="depositBtn">💳 Взносы в Фонд</button>
+
+                <div class="result-box" id="resultBox">
+                    <div class="result-label">Вы выиграли</div>
+                    <div class="result-amount" id="resultAmount">+5000</div>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Побед:</span>
+                        <span class="stat-value" id="statsWins">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Всего выиграно:</span>
+                        <span class="stat-value" id="statsTotalWins">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Взносов:</span>
+                        <span class="stat-value" id="statsDeposits">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="depositModal">
+        <div class="modal-content">
+            <div class="modal-title">💳 Пополнение Фонда</div>
+            <div class="modal-text">Попросить отряд об очередном пополнении фонда?</div>
+            <div class="modal-amount">+50 000</div>
+            <div class="modal-buttons">
+                <button class="button btn-confirm" id="confirmDepositBtn">Подтвердить</button>
+                <button class="button btn-cancel" id="cancelDepositBtn">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('rouletteCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game state
+        let gameState = {
+            balance: 50000,
+            isSpinning: false,
+            rotation: 0,
+            spinCount: 0,
+            stats: {
+                wins: 0,
+                totalWins: 0,
+                deposits: 0
+            }
+        };
+
+        // Wheel configuration
+        const wheel = {
+            segments: [
+                { label: '500', color: '#e74c3c', value: 500 },
+                { label: '-1000', color: '#c0392b', value: -1000 },
+                { label: '2000', color: '#f39c12', value: 2000 },
+                { label: '5000', color: '#2ecc71', value: 5000 },
+                { label: '-500', color: '#e67e22', value: -500 },
+                { label: '-3000', color: '#3498db', value: -3000 },
+                { label: '10000', color: '#9b59b6', value: 10000 },
+                { label: '-2000', color: '#8e44ad', value: -2000 },
+                { label: '7000', color: '#1abc9c', value: 7000 },
+                { label: '-1500', color: '#16a085', value: -1500 },
+                { label: '-3000', color: '#d35400', value: -3000 },
+                { label: '8000', color: '#2980b9', value: 8000 },
+                { label: '-4000', color: '#27ae60', value: -4000 },
+                { label: '-15000', color: '#a93226', value: -15000 },
+                { label: '6000', color: '#e74c3c', value: 6000 },
+                { label: '15000', color: '#f1c40f', value: 15000 }
+            ],
+            radius: 190,
+            centerX: 200,
+            centerY: 200
+        };
+
+        // Draw the roulette wheel
+        function drawWheel(rotation = 0) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const segmentAngle = (2 * Math.PI) / wheel.segments.length;
+            const textRadius = wheel.radius - 40;
+
+            // Draw segments
+            wheel.segments.forEach((segment, i) => {
+                const startAngle = rotation + i * segmentAngle;
+                const endAngle = startAngle + segmentAngle;
+                const midAngle = startAngle + segmentAngle / 2;
+
+                // Draw segment
+                ctx.beginPath();
+                ctx.moveTo(wheel.centerX, wheel.centerY);
+                ctx.arc(wheel.centerX, wheel.centerY, wheel.radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = segment.color;
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Draw text
+                ctx.save();
+                ctx.translate(
+                    wheel.centerX + Math.cos(midAngle) * textRadius,
+                    wheel.centerY + Math.sin(midAngle) * textRadius
+                );
+                ctx.rotate(midAngle + Math.PI / 2);
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(segment.label, 0, 0);
+                ctx.restore();
+            });
+
+            // Draw center circle
+            ctx.beginPath();
+            ctx.arc(wheel.centerX, wheel.centerY, 30, 0, 2 * Math.PI);
+            ctx.fillStyle = '#FFD700';
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Draw center text
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('ФОНД', wheel.centerX, wheel.centerY - 5);
+            ctx.fillText('ОТРЯДА', wheel.centerX, wheel.centerY + 8);
+        }
+
+        // Function to get winning segment based on current wheel rotation
+        function getWinningSegment(rotation) {
+            // Normalize rotation to 0-2PI
+            let normalizedRotation = rotation % (2 * Math.PI);
+            if (normalizedRotation < 0) {
+                normalizedRotation += 2 * Math.PI;
+            }
+
+            // Arrow points at top (negative y direction = -π/2 in standard math)
+            const arrowAngle = -Math.PI / 2;
+            
+            // Calculate which segment is under the arrow
+            const segmentAngle = (2 * Math.PI) / wheel.segments.length;
+            
+            // Normalize the arrow angle relative to rotation
+            let relativeAngle = (arrowAngle - normalizedRotation) % (2 * Math.PI);
+            if (relativeAngle < 0) {
+                relativeAngle += 2 * Math.PI;
+            }
+            
+            let segmentIndex = Math.floor(relativeAngle / segmentAngle) % wheel.segments.length;
+            
+            return wheel.segments[segmentIndex];
+        }
+
+        // Easing function for smooth deceleration
+        function easeOut(t, b, c, d) {
+            const ts = (t /= d) * t;
+            const tc = ts * t;
+            return b + c * (tc + -3 * ts + 3 * t);
+        }
+
+        // Spin the wheel
+        function spinWheel() {
+            if (gameState.isSpinning || gameState.balance < 1000) {
+                return;
+            }
+
+            gameState.isSpinning = true;
+            const spinBtn = document.getElementById('spinBtn');
+            spinBtn.disabled = true;
+
+            // Deduct 1000 for the spin
+            gameState.balance -= 1000;
+            updateBalance();
+
+            // Random winning segment (0-15)
+            const winningSegmentIndex = Math.floor(Math.random() * wheel.segments.length);
+            const segmentAngle = (2 * Math.PI) / wheel.segments.length;
+            
+            // Random offset within the winning segment (0.2 to 0.8 of segment width)
+            const segmentOffset = (0.2 + Math.random() * 0.6) * segmentAngle;
+            
+            // Arrow points at -π/2 (top of wheel)
+            // Alternate direction: odd spins clockwise, even spins counter-clockwise
+            const isClockwise = gameState.spinCount % 2 === 1;
+            const baseRotation = -(winningSegmentIndex * segmentAngle + segmentOffset);
+            const fullRotations = isClockwise ? Math.PI * 2 * 5 : -Math.PI * 2 * 5;
+            const targetRotation = baseRotation + fullRotations;
+
+            // Animation parameters
+            const spinDuration = 4000; // 4 seconds
+            const startTime = Date.now();
+            const startRotation = gameState.rotation;
+            const totalRotation = targetRotation - startRotation;
+
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / spinDuration, 1);
+
+                // Apply easing
+                const easeProgress = easeOut(progress, 0, 1, 1);
+                gameState.rotation = startRotation + totalRotation * easeProgress;
+
+                drawWheel(gameState.rotation);
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    // Spin finished
+                    gameState.isSpinning = false;
+                    spinBtn.disabled = false;
+                    gameState.spinCount++;
+
+                    // Get winning segment based on final rotation
+                    const winningSegment = getWinningSegment(gameState.rotation);
+                    const winAmount = winningSegment.value;
+                    gameState.balance += winAmount;
+                    
+                    gameState.stats.wins++;
+                    gameState.stats.totalWins += winAmount;
+
+                    updateBalance();
+                    showResult(winAmount);
+                    updateStats();
+                }
+            }
+
+            animate();
+        }
+
+        // Update balance display
+        function updateBalance() {
+            const balanceEl = document.getElementById('balanceAmount');
+            balanceEl.textContent = gameState.balance.toLocaleString();
+            
+            if (gameState.balance < 1000) {
+                balanceEl.classList.add('warning');
+            } else {
+                balanceEl.classList.remove('warning');
+            }
+        }
+
+        // Show result
+        function showResult(amount) {
+            const resultBox = document.getElementById('resultBox');
+            const resultAmount = document.getElementById('resultAmount');
+            
+            if (amount >= 0) {
+                resultAmount.textContent = `+${amount.toLocaleString()}`;
+                resultAmount.style.color = '#2ecc71';
+                resultBox.style.borderColor = '#2ecc71';
+            } else {
+                resultAmount.textContent = `${amount.toLocaleString()}`;
+                resultAmount.style.color = '#e74c3c';
+                resultBox.style.borderColor = '#e74c3c';
+            }
+            resultBox.classList.add('show');
+
+            setTimeout(() => {
+                resultBox.classList.remove('show');
+            }, 3000);
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('statsWins').textContent = gameState.stats.wins;
+            document.getElementById('statsTotalWins').textContent = gameState.stats.totalWins.toLocaleString();
+            document.getElementById('statsDeposits').textContent = gameState.stats.deposits;
+        }
+
+        // Deposit modal
+        const depositModal = document.getElementById('depositModal');
+        const depositBtn = document.getElementById('depositBtn');
+        const confirmDepositBtn = document.getElementById('confirmDepositBtn');
+        const cancelDepositBtn = document.getElementById('cancelDepositBtn');
+
+        depositBtn.addEventListener('click', () => {
+            depositModal.classList.add('show');
+        });
+
+        confirmDepositBtn.addEventListener('click', () => {
+            gameState.balance += 50000;
+            gameState.stats.deposits++;
+            updateBalance();
+            updateStats();
+            depositModal.classList.remove('show');
+        });
+
+        cancelDepositBtn.addEventListener('click', () => {
+            depositModal.classList.remove('show');
+        });
+
+        // Close modal on background click
+        depositModal.addEventListener('click', (e) => {
+            if (e.target === depositModal) {
+                depositModal.classList.remove('show');
+            }
+        });
+
+        // Spin button
+        document.getElementById('spinBtn').addEventListener('click', spinWheel);
+
+        // Initial draw
+        drawWheel();
+    </script>
+</body>
+</html>
